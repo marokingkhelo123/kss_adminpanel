@@ -41,10 +41,10 @@ const NewUsersPage = () => {
   });
   const [errors, setErrors] = useState({});
   const [isUserActive, setIsUserActive] = useState(
-    locationData?.isUserActive || true
+    locationData?.isUserActive ?? true
   );
   const [allowSelectWinner, setAllowSelectWinner] = useState(
-    locationData?.allowSelectWinner || true
+    locationData?.allowSelectWinner ?? true
   );
   const [loading, setLoading] = useState(false);
   const [locations, setLocations] = useState([]);
