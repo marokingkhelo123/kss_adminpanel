@@ -29,9 +29,8 @@ const UpdatePointsComponent = () => {
       }, 3000);
       let users;
       if (user.admin.userType == "admin") {
-        users = response.data.data.filter(
-          (distributor) => distributor.userType == "Distributor"
-        );
+        // Admin can see and manage points for ALL users (Distributor and Prime User)
+        users = response.data.data;
       }
       if (user.admin.userType == "Distributor") {
         users = response.data.data.filter(
@@ -51,15 +50,27 @@ const UpdatePointsComponent = () => {
 
   const handleTransactionValidation = () => {
     if (value < 0) {
+      // Withdraw validation
       if (selectedUser?.balance == 0) {
         setMessage(`Balance is 0. User cannot withdraw amount.`);
       } else if (Math.abs(value) > selectedUser?.balance) {
         setMessage(`Please select value less than ${selectedUser?.balance}`);
+      } else {
+        setMessage("");
       }
-    } else if (value > user.admin.balance) {
-      setMessage(
-        `Insufficent Balance !! Your Balance is ${user.admin.balance}`
-      );
+    } else if (value > 0) {
+      // Deposit validation
+      if (user.admin.userType === "admin") {
+        // Admin can give points without balance check
+        setMessage("");
+      } else if (value > user.admin.balance) {
+        // Distributor needs to have sufficient balance
+        setMessage(
+          `Insufficent Balance !! Your Balance is ${user.admin.balance}`
+        );
+      } else {
+        setMessage("");
+      }
     } else {
       setMessage("");
     }

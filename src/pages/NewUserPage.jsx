@@ -14,6 +14,7 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { useSelector } from "react-redux";
+import Cookies from "js-cookie";
 
 const NewUsersPage = () => {
   const user = useSelector((state) => state.user);
@@ -24,9 +25,15 @@ const NewUsersPage = () => {
   const [location, setLocation] = useState(locationData?.location || "");
   const [username, setUsername] = useState(locationData?.username || "");
   const [password, setPassword] = useState(locationData?.password || "");
-  const [userType, setUserType] = useState(
-    user.admin.userType == "admin" ? "Distributor" : "Prime User"
-  );
+  // Set userType based on creator role
+  // Admin can choose, Distributor can only create Prime User
+  const [userType, setUserType] = useState(() => {
+    if (user.admin?.userType === "admin") {
+      return "Distributor"; // Default for Admin
+    } else {
+      return "Prime User"; // Distributor can only create Prime User
+    }
+  });
   const [errors, setErrors] = useState({});
   const [isUserActive, setIsUserActive] = useState(
     locationData?.isUserActive || true
@@ -76,17 +83,32 @@ const NewUsersPage = () => {
   const handleCreateUser = async () => {
     setLoading(true);
     try {
+      // Get accessToken from cookies
+      const accessToken = Cookies.get("accessToken");
+      if (!accessToken) {
+        alert("Session expired. Please login again.");
+        navigate("/login");
+        return;
+      }
+
+      // Determine userType based on creator role
+      let finalUserType = userType;
+      if (user.admin?.userType === "Distributor") {
+        // Distributor can only create Prime User - force it
+        finalUserType = "Prime User";
+      }
+
       let userData = {
         firstName,
         lastName,
         location,
         username,
         password,
-        userType,
+        userType: finalUserType,
         isUserActive,
         mobileNo,
-        creatorId: user.admin._id,
         allowSelectWinner,
+        accessToken, // Send accessToken for authentication
       };
 
       const isValid = validateFields();
@@ -101,6 +123,8 @@ const NewUsersPage = () => {
       }
     } catch (error) {
       setLoading(false);
+      const errorMessage = error.response?.data?.message || error.message || "Failed to create user";
+      alert(errorMessage);
       console.log(error);
     }
     setLoading(false);
@@ -108,24 +132,38 @@ const NewUsersPage = () => {
   const handleUpdate = async () => {
     setLoading(true);
     try {
+      // Get accessToken from cookies
+      const accessToken = Cookies.get("accessToken");
+      if (!accessToken) {
+        alert("Session expired. Please login again.");
+        navigate("/login");
+        return;
+      }
+
+      // Determine userType based on creator role
+      let finalUserType = userType;
+      if (user.admin?.userType === "Distributor") {
+        // Distributor can only create Prime User - force it
+        finalUserType = "Prime User";
+      }
+
       let userData = {
         firstName,
         lastName,
         location,
         username,
         password,
-        userType,
+        userType: finalUserType,
         isUserActive,
         mobileNo,
-        creatorId: user.admin._id,
         allowSelectWinner,
       };
 
       const isValid = validateFields();
       if (isValid) {
         let data = {
-          userId:locationData._id,
-          data:userData
+          userId: locationData._id,
+          data: userData
         }
         await axios({
           method: "post",
@@ -137,6 +175,8 @@ const NewUsersPage = () => {
       }
     } catch (error) {
       setLoading(false);
+      const errorMessage = error.response?.data?.message || error.message || "Failed to update user";
+      alert(errorMessage);
       console.log(error);
     }
     setLoading(false);
@@ -252,86 +292,82 @@ const NewUsersPage = () => {
             />
             {errors.password && <div>{errors.password}</div>}
           </div>
-          {/* <div className="flex flex-col gap-2">
-            <label id="demo-radio-buttons-group-label" className="font-bold">
-              User Type
-            </label>
-            <RadioGroup
-              row
-              aria-labelledby="demo-radio-buttons-group-label"
-              defaultValue="Prime User"
-              name="radio-buttons-group"
-              value={userType}
-              onChange={(e) => {
-                setUserType(e.target.value);
-              }}
-            >
-              {user.admin.userType != "admin" && (
-                <FormControlLabel
-                  value="Prime User"
-                  control={<Radio />}
-                  label="Prime User"
-                />
-              )}
-              {user.admin.userType != "Distributor" && (
+          {/* Show userType selection only for Admin */}
+          {user.admin?.userType === "admin" && (
+            <div className="flex flex-col gap-2">
+              <label id="demo-radio-buttons-group-label" className="font-bold">
+                User Type
+              </label>
+              <RadioGroup
+                row
+                aria-labelledby="demo-radio-buttons-group-label"
+                name="radio-buttons-group"
+                value={userType}
+                onChange={(e) => {
+                  setUserType(e.target.value);
+                }}
+              >
                 <FormControlLabel
                   value="Distributor"
                   control={<Radio />}
                   label="Distributor"
                 />
-              )}
-            </RadioGroup>
-          </div> */}
-          {user.admin.userType != "admin" && (
+                <FormControlLabel
+                  value="Prime User"
+                  control={<Radio />}
+                  label="Prime User"
+                />
+              </RadioGroup>
+            </div>
+          )}
+          {/* Show info for Distributor that they can only create Prime User */}
+          {user.admin?.userType === "Distributor" && (
+            <div className="flex flex-col gap-2">
+              <label className="font-bold">User Type</label>
+              <p className="text-gray-600 italic">Prime User (Distributors can only create Prime Users)</p>
+            </div>
+          )}
+          {user.admin?.userType !== "admin" && (
             <div className="flex flex-col gap-2">
               <label className="font-bold">Active</label>
               <FormControlLabel
-                value={isUserActive}
-                onChange={(e) => {
-                  setIsUserActive(e.target.value);
-                }}
                 control={
                   <Checkbox
-                    defaultChecked={isUserActive}
+                    checked={isUserActive}
                     onChange={(e) => {
-                      setIsUserActive(e.target.value);
+                      setIsUserActive(e.target.checked);
                     }}
                   />
                 }
+                label="User is Active"
               />
             </div>
           )}
-          {user.admin.userType == "admin" && (
+          {user.admin?.userType === "admin" && (
             <div className="flex flex-row justify-center items-center gap-2">
               <label className="font-bold">Allow Draw Winner</label>
               <FormControlLabel
-                value={allowSelectWinner}
-                onChange={(e) => {
-                  setAllowSelectWinner(e.target.value);
-                }}
                 control={
                   <Checkbox
-                    defaultChecked={allowSelectWinner}
+                    checked={allowSelectWinner}
                     onChange={(e) => {
-                      setAllowSelectWinner(e.target.value);
+                      setAllowSelectWinner(e.target.checked);
                     }}
                   />
                 }
+                label="Allow Draw Winner"
               />
               <label className="font-bold">Active</label>
               <FormControlLabel
-                value={isUserActive}
-                onChange={(e) => {
-                  setIsUserActive(e.target.value);
-                }}
                 control={
                   <Checkbox
-                    defaultChecked={isUserActive}
+                    checked={isUserActive}
                     onChange={(e) => {
-                      setIsUserActive(e.target.value);
+                      setIsUserActive(e.target.checked);
                     }}
                   />
                 }
+                label="User is Active"
               />
             </div>
           )}
