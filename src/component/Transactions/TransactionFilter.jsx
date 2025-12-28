@@ -154,6 +154,7 @@ const TransactionFilter = () => {
       {valueUser != "all" && (
         <div className=" p-8 gap-8 flex flex-col rounded-2xl  overflow-hidden sm:w-full  sm:overflow-x-scroll sm:p-2">
           <div className="flex flex-row w-full font-bold text-xs sm:text-xs  ">
+            <p className="w-1/12 text-center">Txn No.</p>
             {valueUser == "all" ? (
               <p className="w-2/6 text-center">Date</p>
             ) : (
@@ -199,11 +200,17 @@ const TransactionFilter = () => {
                 ) {
                   WinningPoints = transaction.total_winning;
                 }
+                // Format transaction number (use last 8 characters of _id for readability)
+                const transactionNumber = transaction._id ? transaction._id.toString().slice(-8).toUpperCase() : 'N/A';
+                
                 return (
                   <div
                     key={transaction._id}
                     className="flex flex-row w-full bg-white py-4 rounded-md shadow-md font-bold text-sm sm:text-xs"
                   >
+                    <p className="w-1/12 text-center text-gray-600 font-mono text-xs">
+                      {transactionNumber}
+                    </p>
                     <p className="w-2/6 text-center">{Timeslot}</p>
                     <p className="w-2/6 text-center">
                       {transaction.openingBalance}
@@ -243,6 +250,7 @@ const TransactionFilter = () => {
       {valueUser == "all" && (
         <div className=" p-8 gap-8 flex flex-col rounded-2xl  overflow-hidden sm:w-full  sm:overflow-x-scroll sm:p-2">
           <div className="flex flex-row w-full font-bold text-xs sm:text-xs  ">
+            <p className="w-1/12 text-center">Txn No.</p>
             {valueUser === "all" ? (
               <p className="w-2/6 text-center">Date</p>
             ) : (
@@ -289,12 +297,25 @@ const TransactionFilter = () => {
                     }
                   });
 
+                  // Get transaction number from first transaction in the group
+                  const firstTransaction = transactions[0];
+                  const transactionNumber = firstTransaction?._id 
+                    ? firstTransaction._id.toString().slice(-8).toUpperCase() 
+                    : 'N/A';
+                  // If multiple transactions, show indicator
+                  const txnDisplay = transactions.length > 1 
+                    ? `${transactionNumber} (+${transactions.length - 1})` 
+                    : transactionNumber;
+                  
                   // return transactions.map((transaction, index) => (
                   return (
                     <div
                       key={`${userId}-${date}`}
                       className={`flex flex-row w-full bg-white py-4 rounded-md shadow-md font-bold sm:text-xs `}
                     >
+                      <p className="w-1/12 text-center text-gray-600 font-mono text-xs">
+                        {txnDisplay}
+                      </p>
                       <p className="w-2/6 text-center">{Timeslot}</p>
                       <p className="w-2/6 text-center">{userId}</p>
                       <p className="w-2/6 text-center">
