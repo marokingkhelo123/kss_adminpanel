@@ -162,12 +162,12 @@ const UsersPage = () => {
                   Draw Winner
                 </p>
                 <p className="w-1/5 font-bold text-xl text-center sm:text-xs">
-                  Action
+                  Active
                 </p>
               </>
             ) : (
               <p className="w-1/5 font-bold text-xl text-center sm:text-xs">
-                Action
+                Active
               </p>
             )}
             <p className="w-1/5"></p>

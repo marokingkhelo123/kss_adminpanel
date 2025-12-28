@@ -25,9 +25,14 @@ const NewUsersPage = () => {
   const [location, setLocation] = useState(locationData?.location || "");
   const [username, setUsername] = useState(locationData?.username || "");
   const [password, setPassword] = useState(locationData?.password || "");
-  // Set userType based on creator role
+  // Set userType based on creator role or existing user data when editing
   // Admin can choose, Distributor can only create Prime User
   const [userType, setUserType] = useState(() => {
+    // If editing an existing user, use their actual userType
+    if (locationData?.userType) {
+      return locationData.userType;
+    }
+    // Otherwise, set default based on creator role
     if (user.admin?.userType === "admin") {
       return "Distributor"; // Default for Admin
     } else {
