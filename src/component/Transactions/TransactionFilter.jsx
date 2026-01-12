@@ -49,6 +49,11 @@ const TransactionFilter = () => {
     return { from: fromUTC, to: toUTC };
   }
 
+  const toNumber = (value) => {
+    const num = Number(value);
+    return Number.isFinite(num) ? num : 0;
+  };
+
   const handleTransactions = async () => {
     const fromDateObj = `${fromDate}T00:00:00.000+05:30`;
     const toDateObj = `${toDate}T23:59:59.999+05:30`;
@@ -155,6 +160,7 @@ const TransactionFilter = () => {
         <div className=" p-8 gap-8 flex flex-col rounded-2xl  overflow-hidden sm:w-full  sm:overflow-x-scroll sm:p-2">
           <div className="flex flex-row w-full font-bold text-xs sm:text-xs  ">
             <p className="w-1/12 text-center">Txn No.</p>
+            <p className="w-2/12 text-center">Barcode</p>
             {valueUser == "all" ? (
               <p className="w-2/6 text-center">Date</p>
             ) : (
@@ -180,28 +186,32 @@ const TransactionFilter = () => {
                 let WinningPoints = 0;
                 let ProfitPoints = 0;
                 let TopUp = 0;
+                const amount = toNumber(transaction.amount);
+                const totalWinning = toNumber(transaction.total_winning);
+                const totalBetPoints = toNumber(transaction.totalBetPoints);
 
                 if (
                   transaction.type == "Gaming" &&
                   transaction.isProfit == false
                 ) {
-                  WinningPoints = transaction.total_winning * 1;
+                  WinningPoints = totalWinning;
                   // OrderPoints = WinningPoints + transaction.amount * 1;
-                  OrderPoints = transaction.totalBetPoints * 1;
+                  OrderPoints = totalBetPoints;
                   // ProfitPoints = OrderPoints - WinningPoints;
-                  ProfitPoints = transaction.amount;
+                  ProfitPoints = amount;
                 } else if (transaction.type == "Remove Balance") {
-                  TopUp = transaction.amount * -1;
+                  TopUp = amount * -1;
                 } else if (transaction.type == "Add Balance") {
-                  TopUp = transaction.amount * 1;
+                  TopUp = amount;
                 } else if (
                   transaction.type == "Gaming" &&
                   transaction.isProfit == true
                 ) {
-                  WinningPoints = transaction.total_winning;
+                  WinningPoints = totalWinning;
                 }
                 // Format transaction number (use last 8 characters of _id for readability)
                 const transactionNumber = transaction._id ? transaction._id.toString().slice(-8).toUpperCase() : 'N/A';
+                const barcodeNumber = transaction?.uniqueString || "—";
                 
                 return (
                   <div
@@ -210,6 +220,9 @@ const TransactionFilter = () => {
                   >
                     <p className="w-1/12 text-center text-gray-600 font-mono text-xs">
                       {transactionNumber}
+                    </p>
+                    <p className="w-2/12 text-center text-gray-600 font-mono text-xs break-all">
+                      {barcodeNumber}
                     </p>
                     <p className="w-2/6 text-center">{Timeslot}</p>
                     <p className="w-2/6 text-center">
@@ -251,6 +264,7 @@ const TransactionFilter = () => {
         <div className=" p-8 gap-8 flex flex-col rounded-2xl  overflow-hidden sm:w-full  sm:overflow-x-scroll sm:p-2">
           <div className="flex flex-row w-full font-bold text-xs sm:text-xs  ">
             <p className="w-1/12 text-center">Txn No.</p>
+            <p className="w-2/12 text-center">Barcode</p>
             {valueUser === "all" ? (
               <p className="w-2/6 text-center">Date</p>
             ) : (
@@ -276,32 +290,35 @@ const TransactionFilter = () => {
                   let ProfitPoints = 0;
                   let TopUp = 0;
                   transactions.forEach((transaction) => {
+                    const amount = toNumber(transaction.amount);
+                    const totalWinning = toNumber(transaction.total_winning);
+                    const totalBetPoints = toNumber(transaction.totalBetPoints);
                     if (
                       transaction.type == "Gaming" &&
                       transaction.isProfit == false
                     ) {
-                      // WinningPoints = transaction.total_winning * 1;
-                      OrderPoints = WinningPoints + transaction.amount * 1;
-                      // OrderPoints = transaction.totalBetPoints * 1;
-                      ProfitPoints = OrderPoints - WinningPoints;
-                      // ProfitPoints = transaction.amount;
+                      const orderIncrement =
+                        totalBetPoints !== 0 ? totalBetPoints : amount;
+                      OrderPoints = OrderPoints + orderIncrement;
                     } else if (transaction.type == "Remove Balance") {
-                      TopUp = transaction.amount * -1;
+                      TopUp = TopUp + amount * -1;
                     } else if (transaction.type == "Add Balance") {
-                      TopUp = transaction.amount * 1;
+                      TopUp = TopUp + amount;
                     } else if (
                       transaction.type == "Gaming" &&
                       transaction.isProfit == true
                     ) {
-                      WinningPoints = WinningPoints + transaction.total_winning * 1;
+                      WinningPoints = WinningPoints + totalWinning;
                     }
                   });
+                  ProfitPoints = OrderPoints - WinningPoints;
 
                   // Get transaction number from first transaction in the group
                   const firstTransaction = transactions[0];
                   const transactionNumber = firstTransaction?._id 
                     ? firstTransaction._id.toString().slice(-8).toUpperCase() 
                     : 'N/A';
+                  const barcodeNumber = firstTransaction?.uniqueString || "—";
                   // If multiple transactions, show indicator
                   const txnDisplay = transactions.length > 1 
                     ? `${transactionNumber} (+${transactions.length - 1})` 
@@ -316,6 +333,9 @@ const TransactionFilter = () => {
                       <p className="w-1/12 text-center text-gray-600 font-mono text-xs">
                         {txnDisplay}
                       </p>
+                    <p className="w-2/12 text-center text-gray-600 font-mono text-xs break-all">
+                      {barcodeNumber}
+                    </p>
                       <p className="w-2/6 text-center">{Timeslot}</p>
                       <p className="w-2/6 text-center">{userId}</p>
                       <p className="w-2/6 text-center">
