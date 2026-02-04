@@ -12,6 +12,7 @@ const TransactionFilter = () => {
   const [fromDate, setFromDate] = useState("");
   const [message, setMessage] = useState("");
   const [responseMessage, setResponseMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleGetUsers = async () => {
     try {
@@ -59,6 +60,7 @@ const TransactionFilter = () => {
     const toDateObj = `${toDate}T23:59:59.999+05:30`;
     let dates = convertISTtoUTC(fromDateObj, toDateObj);
     try {
+      setIsLoading(true);
       const response = await axios({
         url: `${import.meta.env.VITE_API_BASE_URL}/admin/transactions`,
         method: "post",
@@ -73,6 +75,8 @@ const TransactionFilter = () => {
       setTransactions(response.data.data.transactions);
     } catch (error) {
       console.log(error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -143,10 +147,19 @@ const TransactionFilter = () => {
 
         <div className="flex flex-row gap-3 justify-end sm:justify-center sm:mt-12">
           <button
-            className="p-3 font-semibold  bg-violet-500 text-white  px-8 rounded-3xl"
+            className={`p-3 font-semibold bg-violet-500 text-white px-8 rounded-3xl flex items-center gap-2 ${
+              isLoading ? "opacity-70 cursor-not-allowed" : ""
+            }`}
             onClick={handleTransactions}
+            disabled={isLoading}
           >
-            Get Transactions
+            {isLoading && (
+              <span
+                className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"
+                aria-hidden="true"
+              />
+            )}
+            {isLoading ? "Loading..." : "Get Transactions"}
           </button>
           <button
             className="p-3 font-semibold  bg-red-500 text-white px-8 rounded-3xl"
