@@ -13,6 +13,8 @@ const TransactionFilter = () => {
   const [message, setMessage] = useState("");
   const [responseMessage, setResponseMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
 
   const handleGetUsers = async () => {
     try {
@@ -55,10 +57,10 @@ const TransactionFilter = () => {
     return Number.isFinite(num) ? num : 0;
   };
 
-  const handleTransactions = async () => {
+  const fetchTransactionsByPage = async (page) => {
     const fromDateObj = `${fromDate}T00:00:00.000+05:30`;
     const toDateObj = `${toDate}T23:59:59.999+05:30`;
-    let dates = convertISTtoUTC(fromDateObj, toDateObj);
+    const dates = convertISTtoUTC(fromDateObj, toDateObj);
     try {
       setIsLoading(true);
       const response = await axios({
@@ -68,16 +70,28 @@ const TransactionFilter = () => {
           userId: valueUser,
           fromDate: dates.from,
           toDate: dates.to,
-          page: 1,
+          page,
         },
       });
-
-      setTransactions(response.data.data.transactions);
+      const { transactions: data, totalPages: pages, currentPage: pageNum } = response.data.data;
+      setTransactions(data);
+      setTotalPages(pages || 0);
+      setCurrentPage(pageNum || page);
     } catch (error) {
       console.log(error);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleTransactions = () => fetchTransactionsByPage(1);
+
+  const handlePrevPage = () => {
+    if (currentPage > 1) fetchTransactionsByPage(currentPage - 1);
+  };
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) fetchTransactionsByPage(currentPage + 1);
   };
 
   useEffect(() => {
@@ -86,6 +100,8 @@ const TransactionFilter = () => {
 
   useEffect(() => {
     setTransactions(null);
+    setCurrentPage(1);
+    setTotalPages(0);
   }, [valueUser]);
   return (
     <div>
@@ -190,86 +206,111 @@ const TransactionFilter = () => {
             <p className="w-2/6 text-center">Closing Balance</p>
           </div>
           {transactions !== null && (
-            <div className="flex flex-col gap-2 h-96 overflow-y-scroll no-scrollbar">
-              {transactions.map((transaction) => {
-                const Timeslot = new Date(
-                  transaction.createdAt
-                ).toLocaleString();
-                let OrderPoints = 0;
-                let WinningPoints = 0;
-                let ProfitPoints = 0;
-                let TopUp = 0;
-                const amount = toNumber(transaction.amount);
-                const totalWinning = toNumber(transaction.total_winning);
-                const totalBetPoints = toNumber(transaction.totalBetPoints);
+            <>
+              <div className="flex flex-col gap-2 h-96 overflow-y-scroll no-scrollbar">
+                {transactions.map((transaction) => {
+                  const Timeslot = new Date(
+                    transaction.createdAt
+                  ).toLocaleString();
+                  let OrderPoints = 0;
+                  let WinningPoints = 0;
+                  let ProfitPoints = 0;
+                  let TopUp = 0;
+                  const amount = toNumber(transaction.amount);
+                  const totalWinning = toNumber(transaction.total_winning);
+                  const totalBetPoints = toNumber(transaction.totalBetPoints);
 
-                if (
-                  transaction.type == "Gaming" &&
-                  transaction.isProfit == false
-                ) {
-                  WinningPoints = totalWinning;
-                  // OrderPoints = WinningPoints + transaction.amount * 1;
-                  OrderPoints = totalBetPoints;
-                  // ProfitPoints = OrderPoints - WinningPoints;
-                  ProfitPoints = amount;
-                } else if (transaction.type == "Remove Balance") {
-                  TopUp = amount * -1;
-                } else if (transaction.type == "Add Balance") {
-                  TopUp = amount;
-                } else if (
-                  transaction.type == "Gaming" &&
-                  transaction.isProfit == true
-                ) {
-                  WinningPoints = totalWinning;
-                }
-                // Format transaction number (use last 8 characters of _id for readability)
-                const transactionNumber = transaction._id ? transaction._id.toString().slice(-8).toUpperCase() : 'N/A';
-                const barcodeNumber = transaction?.uniqueString || "—";
-                
-                return (
-                  <div
-                    key={transaction._id}
-                    className="flex flex-row w-full bg-white py-4 rounded-md shadow-md font-bold text-sm sm:text-xs"
+                  if (
+                    transaction.type == "Gaming" &&
+                    transaction.isProfit == false
+                  ) {
+                    WinningPoints = totalWinning;
+                    // OrderPoints = WinningPoints + transaction.amount * 1;
+                    OrderPoints = totalBetPoints;
+                    // ProfitPoints = OrderPoints - WinningPoints;
+                    ProfitPoints = amount;
+                  } else if (transaction.type == "Remove Balance") {
+                    TopUp = amount * -1;
+                  } else if (transaction.type == "Add Balance") {
+                    TopUp = amount;
+                  } else if (
+                    transaction.type == "Gaming" &&
+                    transaction.isProfit == true
+                  ) {
+                    WinningPoints = totalWinning;
+                  }
+                  // Format transaction number (use last 8 characters of _id for readability)
+                  const transactionNumber = transaction._id ? transaction._id.toString().slice(-8).toUpperCase() : 'N/A';
+                  const barcodeNumber = transaction?.uniqueString || "—";
+                  
+                  return (
+                    <div
+                      key={transaction._id}
+                      className="flex flex-row w-full bg-white py-4 rounded-md shadow-md font-bold text-sm sm:text-xs"
+                    >
+                      <p className="w-1/12 text-center text-gray-600 font-mono text-xs">
+                        {transactionNumber}
+                      </p>
+                      <p className="w-2/12 text-center text-gray-600 font-mono text-xs break-all">
+                        {barcodeNumber}
+                      </p>
+                      <p className="w-2/6 text-center">{Timeslot}</p>
+                      <p className="w-2/6 text-center">
+                        {transaction.openingBalance}
+                      </p>
+                      <p className="w-1/6 text-center">{OrderPoints}</p>
+                      <p
+                        className={`w-1/6 text-center ${
+                          WinningPoints > 0 ? "text-green-500" : ""
+                        }`}
+                      >
+                        {WinningPoints}
+                      </p>
+                      <p
+                        className={`w-1/6 text-center ${
+                          ProfitPoints > 0 ? "text-green-500" : "text-red-500"
+                        }  ${ProfitPoints == 0 ? "text-black" : ""}`}
+                      >
+                        {ProfitPoints}
+                      </p>
+                      <p
+                        className={`w-1/6 text-center ${
+                          TopUp < 0 ? "text-red-500" : "text-sky-500"
+                        }`}
+                      >
+                        {TopUp}
+                      </p>
+                      <p className="w-2/6 text-center">
+                        {transaction.closingBalance}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+              {totalPages > 0 && (
+                <div className="flex flex-row items-center justify-center gap-4 mt-4 py-2 border-t border-gray-200">
+                  <button
+                    type="button"
+                    onClick={handlePrevPage}
+                    disabled={currentPage <= 1 || isLoading}
+                    className="px-4 py-2 rounded-lg bg-violet-500 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-violet-600"
                   >
-                    <p className="w-1/12 text-center text-gray-600 font-mono text-xs">
-                      {transactionNumber}
-                    </p>
-                    <p className="w-2/12 text-center text-gray-600 font-mono text-xs break-all">
-                      {barcodeNumber}
-                    </p>
-                    <p className="w-2/6 text-center">{Timeslot}</p>
-                    <p className="w-2/6 text-center">
-                      {transaction.openingBalance}
-                    </p>
-                    <p className="w-1/6 text-center">{OrderPoints}</p>
-                    <p
-                      className={`w-1/6 text-center ${
-                        WinningPoints > 0 ? "text-green-500" : ""
-                      }`}
-                    >
-                      {WinningPoints}
-                    </p>
-                    <p
-                      className={`w-1/6 text-center ${
-                        ProfitPoints > 0 ? "text-green-500" : "text-red-500"
-                      }  ${ProfitPoints == 0 ? "text-black" : ""}`}
-                    >
-                      {ProfitPoints}
-                    </p>
-                    <p
-                      className={`w-1/6 text-center ${
-                        TopUp < 0 ? "text-red-500" : "text-sky-500"
-                      }`}
-                    >
-                      {TopUp}
-                    </p>
-                    <p className="w-2/6 text-center">
-                      {transaction.closingBalance}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
+                    Previous
+                  </button>
+                  <span className="text-sm font-medium text-gray-700">
+                    Page {currentPage} of {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleNextPage}
+                    disabled={currentPage >= totalPages || isLoading}
+                    className="px-4 py-2 rounded-lg bg-violet-500 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-violet-600"
+                  >
+                    Next
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}
@@ -294,8 +335,9 @@ const TransactionFilter = () => {
             <p className="w-2/6 text-center">Closing Balance</p>
           </div>
           {transactions !== null && (
-            <div className="flex flex-col gap-2 h-96 overflow-y-scroll no-scrollbar">
-              {Object.entries(transactions).map(([date, userData]) =>
+            <>
+              <div className="flex flex-col gap-2 h-96 overflow-y-scroll no-scrollbar">
+                {Object.entries(transactions).map(([date, userData]) =>
                 Object.entries(userData).map(([userId, transactions]) => {
                   const Timeslot = date;
                   let OrderPoints = 0;
@@ -385,6 +427,30 @@ const TransactionFilter = () => {
                 })
               )}
             </div>
+            {totalPages > 0 && (
+              <div className="flex flex-row items-center justify-center gap-4 mt-4 py-2 border-t border-gray-200">
+                <button
+                  type="button"
+                  onClick={handlePrevPage}
+                  disabled={currentPage <= 1 || isLoading}
+                  className="px-4 py-2 rounded-lg bg-violet-500 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-violet-600"
+                >
+                  Previous
+                </button>
+                <span className="text-sm font-medium text-gray-700">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleNextPage}
+                  disabled={currentPage >= totalPages || isLoading}
+                  className="px-4 py-2 rounded-lg bg-violet-500 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-violet-600"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </>
           )}
         </div>
       )}
