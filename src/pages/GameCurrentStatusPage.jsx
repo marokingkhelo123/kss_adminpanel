@@ -109,15 +109,19 @@ const GameCurrentStatusPage = () => {
 
   let countdownInterval;
   const updateCountdown = () => {
-    const targetTime = new Date(currentGame?.startTime);
-    const currentTime = new Date();
-    // Calculate minutes to next 5-minute interval
-    let minutes = 5 - (currentTime.getMinutes() - targetTime.getMinutes());
-    targetTime.setMinutes(targetTime.getMinutes() + 5);
+    if (!currentGame?.startTime) {
+      setCountDown("00:00");
+      return;
+    }
 
-    const timeDifference = targetTime.getTime() - currentTime.getTime();
+    const startTime = new Date(currentGame.startTime);
+    const currentTime = new Date();
+    const duration = currentGame.duration || 2;
+    const endTime = new Date(startTime.getTime() + duration * 60 * 1000);
+
+    const timeDifference = endTime.getTime() - currentTime.getTime();
     setTimeDifference(timeDifference);
-    if (timeDifference <= 0 && minutes == 0) {
+    if (timeDifference <= 0) {
       clearInterval(countdownInterval);
       getCurrentGame();
     } else {
