@@ -116,7 +116,7 @@ const GameCurrentStatusPage = () => {
 
     const startTime = new Date(currentGame.startTime);
     const currentTime = new Date();
-    const duration = currentGame.duration || 2;
+    const duration = Number(import.meta.env.VITE_GAME_DURATION_MINUTES) || 2;
     const endTime = new Date(startTime.getTime() + duration * 60 * 1000);
 
     const timeDifference = endTime.getTime() - currentTime.getTime();
