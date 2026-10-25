@@ -6,6 +6,7 @@ import { BsStarFill } from "react-icons/bs";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import Cookies from "js-cookie";
+import { getRemainingMs, stampServerClock } from "../utils/gameClock";
 
 const GameCurrentStatusPage = () => {
   const [countDown, setCountDown] = useState("00:00");
@@ -38,7 +39,7 @@ const GameCurrentStatusPage = () => {
           method: "get",
           url: `${import.meta.env.VITE_API_BASE_URL}/users/getLiveGame`,
         });
-        setCurrentGame(response.data.data);
+        setCurrentGame(stampServerClock(response.data.data));
       } else {
         let response = await axios({
           method: "post",
@@ -52,7 +53,7 @@ const GameCurrentStatusPage = () => {
           navigate("/login");
         }
 
-        setCurrentGame(response.data.data.game);
+        setCurrentGame(stampServerClock(response.data.data.game));
       }
     } catch (error) {
       console.log(error);
@@ -114,12 +115,7 @@ const GameCurrentStatusPage = () => {
       return;
     }
 
-    const startTime = new Date(currentGame.startTime);
-    const currentTime = new Date();
-    const duration = Number(import.meta.env.VITE_GAME_DURATION_MINUTES) || 2;
-    const endTime = new Date(startTime.getTime() + duration * 60 * 1000);
-
-    const timeDifference = endTime.getTime() - currentTime.getTime();
+    const timeDifference = getRemainingMs(currentGame);
     setTimeDifference(timeDifference);
     if (timeDifference <= 0) {
       clearInterval(countdownInterval);
